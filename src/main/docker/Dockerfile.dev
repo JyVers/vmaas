@@ -1,0 +1,23 @@
+FROM registry.access.redhat.com/ubi10/openjdk-25:1.24
+
+USER 0
+
+RUN microdnf install -y unzip && microdnf clean all
+
+WORKDIR /workspace
+
+COPY --chown=185:0 .mvn/ .mvn/
+COPY --chown=185:0 mvnw pom.xml ./
+
+RUN chmod +x mvnw && chown -R 185:0 /workspace
+
+USER 185
+
+RUN ./mvnw dependency:go-offline quarkus:go-offline
+COPY --chown=185:0 src/ src/
+
+EXPOSE 8080
+
+ENTRYPOINT ["./mvnw", "quarkus:dev", \
+    "-Dquarkus.http.host=0.0.0.0", \
+    "-Ddebug=false"]

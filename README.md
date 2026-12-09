@@ -1,66 +1,48 @@
-# VMaaS
+# VMaaS development
 
-This project uses Quarkus, the Supersonic Subatomic Java Framework.
+VMaaS runs in Quarkus dev mode on the k3s cluster. Skaffold builds and pushes
+the dev image, deploys it, forwards the app to your machine, and syncs local
+source edits into the running Pod.
 
-If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
+## Prerequisites
 
-## Running the application in dev mode
+- Docker running locally, with push access to `ghcr.io/jyvers/vmaas/quarkus-app`.
+- `kubectl` and Skaffold installed.
+- Access to the k3s cluster through `$HOME/.kube/config`.
+- A `ghcr-pull` image pull Secret in the `default` namespace. The Deployment
+  uses it to pull the image from GHCR. This is separate from the local Docker
+  login used to push the image.
 
-You can run your application in dev mode that enables live coding using:
+## Start the dev environment
 
-```shell script
-./mvnw quarkus:dev
+From the repository root, log in to GHCR if needed:
+
+```bash
+docker login ghcr.io
 ```
 
-> **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
+Then run:
 
-## Packaging and running the application
-
-The application can be packaged using:
-
-```shell script
-./mvnw package
+```bash
+skaffold dev \
+  --kubeconfig="$HOME/.kube/config" \
+  --namespace default \
+  --default-repo ghcr.io/jyvers/vmaas \
+  --tag remote-dev \
+  --port-forward=services
 ```
 
-It produces the `quarkus-run.jar` file in the `target/quarkus-app/` directory.
-Be aware that it’s not an _über-jar_ as the dependencies are copied into the `target/quarkus-app/lib/` directory.
+Keep Skaffold running in that terminal. When the logs show
+`Profile dev activated. Live Coding activated`, open
+[http://localhost:8080/hello](http://localhost:8080/hello).
+If Skaffold picks a different local port, use the port printed in its output.
 
-The application is now runnable using `java -jar target/quarkus-app/quarkus-run.jar`.
+## Edit and reload
 
-If you want to build an _über-jar_, execute the following command:
+Skaffold syncs files under `src/` into `/workspace/src/` in the container.
+Quarkus recompiles and reloads the app there. You don't need to run Maven on
+your host or push a new image for each Java edit. Changes to `pom.xml` or
+`src/main/docker/Dockerfile.dev` trigger an image rebuild instead.
 
-```shell script
-./mvnw package -Dquarkus.package.jar.type=uber-jar
-```
-
-The application, packaged as an _über-jar_, is now runnable using `java -jar target/*-runner.jar`.
-
-## Creating a native executable
-
-You can create a native executable using:
-
-```shell script
-./mvnw package -Dnative
-```
-
-Or, if you don't have GraalVM installed, you can run the native executable build in a container using:
-
-```shell script
-./mvnw package -Dnative -Dquarkus.native.container-build=true
-```
-
-You can then execute your native executable with: `./target/VMaaS-1.0.0-SNAPSHOT-runner`
-
-If you want to learn more about building native executables, please consult <https://quarkus.io/guides/maven-tooling>.
-
-## Related Guides
-
-- REST ([guide](https://quarkus.io/guides/rest)): Build RESTful web services and APIs using Jakarta REST (formerly JAX-RS)
-
-## Provided Code
-
-### REST
-
-Easily start your REST Web Services
-
-[Related guide section...](https://quarkus.io/guides/getting-started-reactive#reactive-jax-rs-resources)
+Press `Ctrl+C` to stop the session. By default, Skaffold removes the Kubernetes
+resources it deployed for the session.

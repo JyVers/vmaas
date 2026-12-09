@@ -1,0 +1,18 @@
+apiVersion: skaffold/v4beta14
+kind: Config
+metadata:
+  name: vmaas
+build:
+  artifacts:
+    - image: quarkus-app
+      context: .
+      docker:
+        dockerfile: src/main/docker/Dockerfile.dev
+      sync:
+        manual:
+          - src: "src/**/*"
+            dest: /workspace
+manifests:
+  rawYaml:
+    - src/main/k8s/deployment.yaml
+    - src/main/k8s/service.yaml
