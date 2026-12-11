@@ -16,3 +16,4 @@ manifests:
   rawYaml:
     - src/main/k8s/deployment.yaml
     - src/main/k8s/service.yaml
+    - src/main/k8s/rbac/*.yaml
